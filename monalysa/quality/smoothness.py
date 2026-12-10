@@ -57,6 +57,11 @@ def sparc(movement: np.array, fs: float, padlevel: int = 4,
     '-1.41403'
 
     """
+    movement = np.asarray(movement, dtype=float)
+    if not np.any(movement):
+        raise ValueError("The speed profile has no non-zero samples, so its "
+                         "spectral arc length is undefined.")
+
     # Number of zeros to be padded.
     nfft = int(pow(2, np.ceil(np.log2(len(movement))) + padlevel))
 
@@ -135,13 +140,13 @@ def dimensionless_jerk_factors(movement, fs, data_type: str='vel',
     param = {'vel': {'n': 2, 'N': 3},
              'accl': {'n': 1, 'N': 1}}
 
-    n, N = (param[data_type]['n'], param[data_type]['N'])
-
     # make sure data_type makes sense.
-    if data_type not in ('vel', 'accl'):
+    if data_type not in param:
         _str = '\n'.join(("data_type has to be ('vel', 'accl')!",
                           f"{data_type} provided is not valid"))
-        raise Exception(_str)
+        raise ValueError(_str)
+
+    n, N = (param[data_type]['n'], param[data_type]['N'])
     
     # first enforce data into an numpy array.
     movement = np.array(movement)
@@ -149,8 +154,8 @@ def dimensionless_jerk_factors(movement, fs, data_type: str='vel',
     if r < 3:
         _str = '\n'.join(
             ("Data is too short to calculate jerk! Data must",
-             "have at least 3 samples ({r} given)."))
-        raise Exception(_str)
+             f"have at least 3 samples ({r} given)."))
+        raise ValueError(_str)
     
     # check if the data is multi-dimensional.
     if len(np.shape(movement)) == 1:
@@ -319,10 +324,10 @@ def log_dimensionless_jerk(movement: np.array, fs: float, data_type: str='vel',
     --------
     >>> t = np.arange(-1, 1, 0.01)
     >>> move = np.exp(-5*pow(t, 2))
-    >>> dl = log_dimensionless_jerk(np.array([move]).T, fs=100.)
+    >>> ldl = log_dimensionless_jerk(np.array([move]).T, fs=100.)
     >>> print(f'{ldl:0.5f}')
     '-5.81636'
-    >>> dl = log_dimensionless_jerk(np.array([move, move, move]).T, fs=100.)
+    >>> ldl = log_dimensionless_jerk(np.array([move, move, move]).T, fs=100.)
     >>> print(f'{ldl:0.5f}')
     '-5.81636'
 
