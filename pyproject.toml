@@ -11,10 +11,12 @@ keywords = ["movement analysis", "biomechanics", "neurorehabilitation", "sport s
 
 [tool.poetry.dependencies]
 python = "^3.9"
+numpy = ">=1.21"
+scipy = ">=1.7"
 
 [build-system]
 requires = ["poetry-core"]
-build-backend = "poetry.core.masonry`.api"
+build-backend = "poetry.core.masonry.api"
 
 [project-optional-dependencies]
 docs = [
