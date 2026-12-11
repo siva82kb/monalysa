@@ -82,8 +82,10 @@ def instantaneous_latindex(domnaff: np.array, ndomaff: np.array) -> tuple[np.arr
     tuple[np.array, np.array]
         A tuple of 1D numpy arrays. The first 1D  array is the list of time indices of the computed instantaneous laterality index signal. The second 1D array is the instantaneous laterality index signal.
     """
+    domnaff = np.asarray(domnaff, dtype=float)
+    ndomaff = np.asarray(ndomaff, dtype=float)
     if np.all(np.isnan(domnaff)) or np.all(np.isnan(ndomaff)):
-        return np.ones(len(domnaff)) * np.nan
+        return np.arange(len(domnaff)), np.full(len(domnaff), np.nan)
     
     assert len(domnaff) == len(ndomaff), "Both the dominant and non-dominant signals must be of the same length."
     assert np.nanmin(domnaff) >= 0, "The input dominant/affected limb signal must be non-negative."
