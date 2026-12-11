@@ -12,7 +12,6 @@ The current version of the module contains the following instantaneous UL use al
 
 import numpy as np
 from scipy import signal
-from scipy import signal
 
 from .. import misc
 
@@ -120,8 +119,8 @@ def estimate_accl_pitch(accl: np.array, fs: float, accl_farm_inx: int, elb_to_fa
         Index of the forearm component of the acceleration data. Must be an integer between 0 and the number of columns in accl.
     elb_to_farm: bool
         Indicates if the axis points from the elbow to forearm, or the other way around.
-    nwin : int
-        Number of samples to use for moving averaging. Must be a positive integer. Half of the sampling frequency is recommended.
+    nwin : int, default = int(fs)
+        Number of samples to use for moving averaging. Must be a positive integer.
     
     Returns
     -------
@@ -164,7 +163,7 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
         Cutoff frequency for the highpass filter used for filtering the acceleration data.
     nc : int, default = 2
         Order of the highpass filter used for filtering the acceleration data.
-    nam : int, default = fs / 2
+    nam : int, default = int(fs / 2)
         Number of samples to use for moving averaging. Must be a positive integer.
     
     Returns
@@ -174,7 +173,7 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     """
 
     # Default values
-    if nam == None:
+    if nam is None:
         nam = int(fs / 2)
 
     assert len(accl.shape) == 2, "accl must be a 2D numpy array."
@@ -186,9 +185,7 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     
     # Highpass filter the acceleration data.
     sos = signal.butter(nc, fc, btype='highpass', fs=fs, output='sos')
-    accl_filt = np.array([signal.sosfilt(sos, accl[:, 0]),
-                          signal.sosfilt(sos, accl[:, 1]),
-                          signal.sosfilt(sos, accl[:, 2])]).T
+    accl_filt = signal.sosfilt(sos, accl, axis=0)
     
     # Acceleration magnitude    
     amag = np.linalg.norm(accl_filt, axis=1)
@@ -252,13 +249,13 @@ def from_gmac(accl: np.array, fs: float,
         Index of the forearm component of the acceleration data. Must be an integer between 0 and  and the number of columns in accl.
     elb_to_farm: bool
         Indicates if the axis points from the elbow to forearm, or the other way around.
-    nwin : int, default = fs
+    nwin : int, default = int(fs)
         Number of samples to use for moving averaging for estimating the pitch angle of the forearm. Must be a positive integer.
     fc : float, default = 0.01
         Cutoff frequency for the highpass filter used for filtering the acceleration data. Must be a positive number.
     nc : int, default = 2
         Order of the highpass filter used for filtering the acceleration data. Must be a positive integer.
-    nam : int, default = fs/2
+    nam : int, default = int(fs / 2)
         Number of samples to use for moving averaging for computing the magnitude of the acceleration. Must be a positive integer.
     p_th : float, default = 10
         Upper threshold for the pitch angle in degrees.
