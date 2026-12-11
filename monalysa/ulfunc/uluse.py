@@ -151,6 +151,8 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     """
     Computes the magnitude of the accelerometer signal.
 
+    The highpass filter starts from the steady state of the first sample.
+
     Parameters
     ----------
     accl : np.array
@@ -185,7 +187,8 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     
     # Highpass filter the acceleration data.
     sos = signal.butter(nc, fc, btype='highpass', fs=fs, output='sos')
-    accl_filt = signal.sosfilt(sos, accl, axis=0)
+    zi = signal.sosfilt_zi(sos)[:, :, None] * accl[0]
+    accl_filt, _ = signal.sosfilt(sos, accl, axis=0, zi=zi)
     
     # Acceleration magnitude    
     amag = np.linalg.norm(accl_filt, axis=1)
