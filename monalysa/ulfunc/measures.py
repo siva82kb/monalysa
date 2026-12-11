@@ -125,6 +125,6 @@ def average_latindex(latinx_inst: np.array, windur: float, winshift: float,
                          axis=0)), "Laterality index signal cannot be less than -1 or greater than +1. Nan is also allowed."
     
     n_win = int(windur * fs)
-    n_shift = int(windur * fs)
+    n_shift = int(winshift * fs)
     avg_latinx = signal.lfilter(b=np.ones(n_win), a=np.array([n_win]), x=latinx_inst) 
     return (np.arange(0, len(latinx_inst), n_shift), avg_latinx[::n_shift])
