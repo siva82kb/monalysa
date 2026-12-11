@@ -382,8 +382,7 @@ def log_dimensionless_jerk_imu_factors(accls: np.array, gyros: np.array,
 
     # Get corrected jerk if gyroscope data is available.
     if gyros is not None:
-        _awcross = np.array([np.cross(_as, _ws)
-                            for _as, _ws in zip(accls, gyros)]).T
+        _awcross = np.cross(accls, gyros)
     else:
         _awcross = np.zeros(np.shape(_daccls))
 
