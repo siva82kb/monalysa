@@ -58,6 +58,8 @@ def get_move_segment_times(vel: np.array, delt: float, speedth: float=0.05,
     
     def _remove_short_off_segments(segtimes):
         # Remove short OFF segments
+        if len(segtimes) == 0:
+            return segtimes
         _durs = segtimes[1:, 0] - segtimes[:-1, 1] 
         _outsegtimes = [segtimes[0, :]]
         for i in range(len(segtimes) - 1):
@@ -78,7 +80,7 @@ def get_move_segment_times(vel: np.array, delt: float, speedth: float=0.05,
     _spd = np.linalg.norm(vel, axis=1)
 
     # Movement periods.
-    _movseg = _spd > 0.05 * np.max(_spd)
+    _movseg = _spd > speedth * np.max(_spd)
 
     # Get movement segments
     _strts = np.where(np.diff(np.hstack((0, _movseg))) == 1)[0]
@@ -93,10 +95,9 @@ def get_move_segment_times(vel: np.array, delt: float, speedth: float=0.05,
         strstpts = _remove_short_off_segments(strstpts)
     else:
         # Remove short OFF segments
-        _durs = strstpts[1:, 0] - strstpts[:-1, 1]
-        strstpts = strstpts[np.hstack((True, _durs > int(offth / delt))), :]
+        strstpts = _remove_short_off_segments(strstpts)
         # Remove short ON segments
-        strstpts = strstpts[np.diff(strstpts).T[0] > int(onth / delt), :]
+        strstpts = _remove_short_on_segments(strstpts)
     
     # Adjust start and end points by extending left and right.
     strstpts_adj = []
@@ -109,4 +110,4 @@ def get_move_segment_times(vel: np.array, delt: float, speedth: float=0.05,
         _strt_adj = np.max((_prevstrt, _currstrt - _ddur))
         _stpt_adj = np.min((_currstpt + _ddur, _nextstpt))
         strstpts_adj.append([_strt_adj, _stpt_adj])
-    return np.array(strstpts_adj)
+    return np.array(strstpts_adj).reshape(-1, 2)
