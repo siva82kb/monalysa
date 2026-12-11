@@ -26,3 +26,10 @@ def test_ldlj_imu_gyro_correction_matches_analytic_jerk():
         accls, gyros, fs)[2]
     assert abs(jerk_factor + np.log(720 * A**2 / T**5)) < 0.05
     smoothness.log_dimensionless_jerk_imu(accls, gyros, fs)
+
+
+def test_sparc_selected_band_stays_below_nyquist():
+    t = np.arange(-1, 1, 0.1)
+    move = np.exp(-5 * t**2)
+    _, _, (f_sel, _) = smoothness.sparc(move, fs=10.)
+    assert f_sel.max() <= 5.

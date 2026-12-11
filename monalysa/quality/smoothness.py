@@ -38,7 +38,7 @@ def sparc(movement: np.array, fs: float, padlevel: int = 4,
                smoothness.
     (f, Mf)  : tuple of two np.arrays
                This is the frequency(f) and the magntiude spectrum(Mf) of the
-               given movement data. This spectral is from 0. to fs/2.
+               given movement data. This spectral is from 0. to fs.
     (f_sel, Mf_sel) : tuple of two np.arrays
                       This is the portion of the spectrum that is selected for
                       calculating the spectral arc length.
@@ -71,7 +71,7 @@ def sparc(movement: np.array, fs: float, padlevel: int = 4,
     # NOTE: This is a low pass filtering operation to get rid of high frequency
     # noise from affecting the next step (amplitude threshold based cut off for
     # arc length calculation).
-    fc_inx = ((f <= fc) * 1).nonzero()
+    fc_inx = ((f <= min(fc, fs / 2)) * 1).nonzero()
     f_sel = f[fc_inx]
     Mf_sel = Mf[fc_inx]
 
