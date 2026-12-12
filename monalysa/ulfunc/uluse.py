@@ -41,7 +41,7 @@ def from_vec_mag(vecmag: np.array,
         of a "functional" movement any time instant.
     """
     assert len(vecmag) > 0, "vecmag cannot be a of zero length."
-    assert np.nanmin(vecmag) >= 0., "Activity count cannot be negative."
+    assert misc.is_nonnegative(vecmag), "Activity count cannot be negative."
 
     _use = 1.0 * (vecmag >= thresh)
     _use[np.isnan(vecmag)] = np.nan
@@ -78,7 +78,7 @@ def from_vec_mag_dblth(vecmag: np.array, thresh_l: float,
         of a "functional" movement any time instant.
     """
     assert len(vecmag) > 0, "vecmag cannot be a of zero length."
-    assert np.nanmin(vecmag) >= 0., "Activity count cannot be negative."
+    assert misc.is_nonnegative(vecmag), "Activity count cannot be negative."
     assert thresh_l <= thresh_h, "thresh_l must be smaller than thresh_h."
 
     if thresh_l == thresh_h:
