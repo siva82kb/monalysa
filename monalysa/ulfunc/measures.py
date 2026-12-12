@@ -20,7 +20,7 @@ def Hq(aua: np.array, q: float) -> float:
         float: Hq computed from the given average upper-limb activity time series.
     """
     if np.all(np.isnan(aua)):
-        return np.NaN
+        return np.nan
     
     assert np.nanmin(aua) >= 0, "Average upper-limb activity must be non-negative."
     assert (q >= 0) and (q <= 100), "q (percentile) must be between 0 and 100."
@@ -43,7 +43,7 @@ def Rq(domnaff: np.array, ndomaff: np.array, q: float) -> tuple[float, float]:
         which upper-limb is used more than the other.
     """
     if np.all(np.isnan(domnaff)) or np.all(np.isnan(ndomaff)):
-        return np.NaN, np.NaN
+        return np.nan, np.nan
     
     assert np.nanmin(domnaff) >= 0, "domnaff must be non-negative."
     assert np.nanmin(ndomaff) >= 0, "ndomaff must be non-negative."
@@ -55,7 +55,7 @@ def Rq(domnaff: np.array, ndomaff: np.array, q: float) -> tuple[float, float]:
     _q12 = np.nanpercentile(domnaff * ndomaff, q)
 
     if (_q1 == 0 and _q2 == 0):
-        return np.NaN, np.NaN
+        return np.nan, np.nan
     
     return (_q12 / np.max([np.square(_q1), np.square(_q2)]),
             0 if _q1 == _q2 else np.sign(_q1 - _q2))
@@ -82,8 +82,10 @@ def instantaneous_latindex(domnaff: np.array, ndomaff: np.array) -> tuple[np.arr
     tuple[np.array, np.array]
         A tuple of 1D numpy arrays. The first 1D  array is the list of time indices of the computed instantaneous laterality index signal. The second 1D array is the instantaneous laterality index signal.
     """
+    domnaff = np.asarray(domnaff, dtype=float)
+    ndomaff = np.asarray(ndomaff, dtype=float)
     if np.all(np.isnan(domnaff)) or np.all(np.isnan(ndomaff)):
-        return np.ones(len(domnaff)) * np.NaN
+        return np.arange(len(domnaff)), np.full(len(domnaff), np.nan)
     
     assert len(domnaff) == len(ndomaff), "Both the dominant and non-dominant signals must be of the same length."
     assert np.nanmin(domnaff) >= 0, "The input dominant/affected limb signal must be non-negative."
@@ -91,7 +93,7 @@ def instantaneous_latindex(domnaff: np.array, ndomaff: np.array) -> tuple[np.arr
     
     _sum = np.array(ndomaff) + np.array(domnaff)
     _diff = np.array(domnaff) - np.array(ndomaff)
-    _diff[_sum == 0] = np.NaN
+    _diff[_sum == 0] = np.nan
     _diff[_sum != 0] = _diff[_sum != 0] / _sum[_sum != 0]
     return np.arange(0, len(_diff)), _diff
 
@@ -125,6 +127,6 @@ def average_latindex(latinx_inst: np.array, windur: float, winshift: float,
                          axis=0)), "Laterality index signal cannot be less than -1 or greater than +1. Nan is also allowed."
     
     n_win = int(windur * fs)
-    n_shift = int(windur * fs)
+    n_shift = int(winshift * fs)
     avg_latinx = signal.lfilter(b=np.ones(n_win), a=np.array([n_win]), x=latinx_inst) 
     return (np.arange(0, len(latinx_inst), n_shift), avg_latinx[::n_shift])

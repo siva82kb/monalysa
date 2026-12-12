@@ -45,7 +45,7 @@ def test_is_binary_signal():
         # With random nans.
         _naninx = np.random.randint(0, nsig, 10)
         _signan = 1.0 * _sig.copy()
-        _signan[_naninx] = np.NaN
+        _signan[_naninx] = np.nan
         assert misc.is_binary_signal(_signan, allownan=False) == False
         assert misc.is_binary_signal(_signan, allownan=True)
         
