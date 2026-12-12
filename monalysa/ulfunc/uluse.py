@@ -12,7 +12,6 @@ The current version of the module contains the following instantaneous UL use al
 
 import numpy as np
 from scipy import signal
-from scipy import signal
 
 from .. import misc
 
@@ -120,8 +119,8 @@ def estimate_accl_pitch(accl: np.array, fs: float, accl_farm_inx: int, elb_to_fa
         Index of the forearm component of the acceleration data. Must be an integer between 0 and the number of columns in accl.
     elb_to_farm: bool
         Indicates if the axis points from the elbow to forearm, or the other way around.
-    nwin : int
-        Number of samples to use for moving averaging. Must be a positive integer. Half of the sampling frequency is recommended.
+    nwin : int, default = int(fs)
+        Number of samples to use for moving averaging. Must be a positive integer.
     
     Returns
     -------
@@ -152,6 +151,11 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     """
     Computes the magnitude of the accelerometer signal.
 
+    The highpass filter starts from the steady state of the first sample.
+    Rows that contain a missing value (NaN or infinity) give NaN. The filter
+    restarts in steady state at the first sample after each gap. The moving
+    average gives NaN for the nam - 1 samples after a gap.
+
     Parameters
     ----------
     accl : np.array
@@ -164,7 +168,7 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
         Cutoff frequency for the highpass filter used for filtering the acceleration data.
     nc : int, default = 2
         Order of the highpass filter used for filtering the acceleration data.
-    nam : int, default = fs / 2
+    nam : int, default = int(fs / 2)
         Number of samples to use for moving averaging. Must be a positive integer.
     
     Returns
@@ -174,7 +178,7 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     """
 
     # Default values
-    if nam == None:
+    if nam is None:
         nam = int(fs / 2)
 
     assert len(accl.shape) == 2, "accl must be a 2D numpy array."
@@ -184,13 +188,19 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     assert nc > 0, "nc must be a positive integer."
     assert nam > 0, "nam must be a positive integer."
     
-    # Highpass filter the acceleration data.
+    # Highpass filter each contiguous run of finite samples separately, each
+    # starting from the steady state of its first sample. The IIR filter
+    # would otherwise carry a missing sample into all later outputs.
     sos = signal.butter(nc, fc, btype='highpass', fs=fs, output='sos')
-    accl_filt = np.array([signal.sosfilt(sos, accl[:, 0]),
-                          signal.sosfilt(sos, accl[:, 1]),
-                          signal.sosfilt(sos, accl[:, 2])]).T
+    zi0 = signal.sosfilt_zi(sos)[:, :, None]
+    valid = np.isfinite(accl).all(axis=1)
+    edges = np.flatnonzero(np.diff(np.r_[0, valid.astype(int), 0]))
+    accl_filt = np.full(accl.shape, np.nan)
+    for start, stop in zip(edges[::2], edges[1::2]):
+        accl_filt[start:stop], _ = signal.sosfilt(
+            sos, accl[start:stop], axis=0, zi=zi0 * accl[start])
     
-    # Acceleration magnitude    
+    # Acceleration magnitude (NaN where any component is missing)
     amag = np.linalg.norm(accl_filt, axis=1)
     
     # Return the moving averaged amag
@@ -212,15 +222,20 @@ def detector_with_hystersis(x: np.array, th: float, th_band: float) -> np.array:
         as long as the input signal is greater than or equal to (th - th_band).
         If the input signal is less than (th - th_band), the output of the
         detector will be 0.
+        The first sample of the signal, and the first sample after missing
+        values, is compared with th. Missing values (NaN) give NaN.
     
     Returns
     -------
     np.array
         1D numpy array containing the output of the detector.
     """
-    y= np.zeros(len(x))
-    for i in range(1, len(y)):
-        if y[i-1] == 0:
+    x = np.asarray(x, dtype=float)
+    y = np.full(len(x), np.nan)
+    for i in range(len(x)):
+        if np.isnan(x[i]):
+            continue
+        if i == 0 or np.isnan(y[i-1]) or y[i-1] == 0:
             y[i] = 1 * (x[i] > th)
         else:
             y[i] = 1 * (x[i] >= (th - th_band))
@@ -252,13 +267,13 @@ def from_gmac(accl: np.array, fs: float,
         Index of the forearm component of the acceleration data. Must be an integer between 0 and  and the number of columns in accl.
     elb_to_farm: bool
         Indicates if the axis points from the elbow to forearm, or the other way around.
-    nwin : int, default = fs
+    nwin : int, default = int(fs)
         Number of samples to use for moving averaging for estimating the pitch angle of the forearm. Must be a positive integer.
     fc : float, default = 0.01
         Cutoff frequency for the highpass filter used for filtering the acceleration data. Must be a positive number.
     nc : int, default = 2
         Order of the highpass filter used for filtering the acceleration data. Must be a positive integer.
-    nam : int, default = fs/2
+    nam : int, default = int(fs / 2)
         Number of samples to use for moving averaging for computing the magnitude of the acceleration. Must be a positive integer.
     p_th : float, default = 10
         Upper threshold for the pitch angle in degrees.
