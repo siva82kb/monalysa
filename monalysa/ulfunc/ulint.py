@@ -36,7 +36,7 @@ def from_vec_mag(vecmag: np.array, usesig: np.array,
     """
     
     assert len(vecmag) > 0, "vecmag cannot be a of zero length."
-    assert np.nanmin(vecmag) >= 0., "Vector magnitude cannot be negative."
+    assert misc.is_nonnegative(vecmag), "Vector magnitude cannot be negative."
     assert misc.is_binary_signal(usesig, allownan=True), "Use signal must be a binary signal."
     assert len(vecmag[::nsample]) == len(usesig), "The lengths of vecmag and usesig are not compatible."
     
@@ -69,7 +69,7 @@ def average_intuse(intsig: np.array, usesig: np.array, windur: float,
     """
     
     assert np.shape(intsig) == np.shape(usesig), "intsig and usesig must have the same shape."
-    assert np.nanmin(intsig) >= 0., "intsig signal cannot be negative."
+    assert misc.is_nonnegative(intsig), "intsig signal cannot be negative."
     assert windur > 0, "windur (averaging window duration) must be a positive number."
     assert winshift > 0, "winshift (time shift between consecutive windows) must be a positive number."
     assert fs > 0, "fs (sampling frequency) must be a positive number."
@@ -102,7 +102,7 @@ def average_ulactivity(intsig: np.array, windur: float, winshift: float,
     Returns:
         np.array: 1D numpy array of the average upper-limb activity.
     """
-    assert np.nanmin(intsig) >= 0., "intsig signal cannot be negative."
+    assert misc.is_nonnegative(intsig), "intsig signal cannot be negative."
     assert windur > 0, "windur (averaging window duration) must be a positive number."
     assert winshift > 0, "winshift (time shift between consecutive windows) must be a positive number."
     assert fs > 0, "fs (sampling frequency) must be a positive number."

@@ -52,6 +52,24 @@ def is_binary_signal(sig: np.array, allownan=False) -> bool:
     return np.all(np.any(_test, axis=0))
 
 
+def is_nonnegative(sig: np.array) -> bool:
+    """Indicates if all non-NaN values of the signal are non-negative. A signal
+    that contains only NaN values is non-negative.
+
+    Parameters
+    ----------
+    sig : np.array
+        Input signal that is to be checked.
+
+    Returns
+    -------
+    bool
+        True if no value of the signal is negative, else its False.
+    """
+    sig = np.asarray(sig, dtype=float)
+    return bool(np.all(sig[~np.isnan(sig)] >= 0))
+
+
 def gram_schmidt_orthogonalize(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Perform the Gram-Schmidt orthogonalization.
 
