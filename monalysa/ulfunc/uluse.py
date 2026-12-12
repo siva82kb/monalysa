@@ -152,6 +152,9 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     Computes the magnitude of the accelerometer signal.
 
     The highpass filter starts from the steady state of the first sample.
+    Rows that contain a missing value (NaN or infinity) give NaN. The filter
+    restarts in steady state at the first sample after each gap. The moving
+    average gives NaN for the nam - 1 samples after a gap.
 
     Parameters
     ----------
@@ -185,12 +188,19 @@ def estimate_accl_mag(accl: np.array, fs: float, fc: float = 0.01, nc: int = 2,
     assert nc > 0, "nc must be a positive integer."
     assert nam > 0, "nam must be a positive integer."
     
-    # Highpass filter the acceleration data.
+    # Highpass filter each contiguous run of finite samples separately, each
+    # starting from the steady state of its first sample. The IIR filter
+    # would otherwise carry a missing sample into all later outputs.
     sos = signal.butter(nc, fc, btype='highpass', fs=fs, output='sos')
-    zi = signal.sosfilt_zi(sos)[:, :, None] * accl[0]
-    accl_filt, _ = signal.sosfilt(sos, accl, axis=0, zi=zi)
+    zi0 = signal.sosfilt_zi(sos)[:, :, None]
+    valid = np.isfinite(accl).all(axis=1)
+    edges = np.flatnonzero(np.diff(np.r_[0, valid.astype(int), 0]))
+    accl_filt = np.full(accl.shape, np.nan)
+    for start, stop in zip(edges[::2], edges[1::2]):
+        accl_filt[start:stop], _ = signal.sosfilt(
+            sos, accl[start:stop], axis=0, zi=zi0 * accl[start])
     
-    # Acceleration magnitude    
+    # Acceleration magnitude (NaN where any component is missing)
     amag = np.linalg.norm(accl_filt, axis=1)
     
     # Return the moving averaged amag
@@ -212,15 +222,20 @@ def detector_with_hystersis(x: np.array, th: float, th_band: float) -> np.array:
         as long as the input signal is greater than or equal to (th - th_band).
         If the input signal is less than (th - th_band), the output of the
         detector will be 0.
+        The first sample of the signal, and the first sample after missing
+        values, is compared with th. Missing values (NaN) give NaN.
     
     Returns
     -------
     np.array
         1D numpy array containing the output of the detector.
     """
-    y= np.zeros(len(x))
-    for i in range(1, len(y)):
-        if y[i-1] == 0:
+    x = np.asarray(x, dtype=float)
+    y = np.full(len(x), np.nan)
+    for i in range(len(x)):
+        if np.isnan(x[i]):
+            continue
+        if i == 0 or np.isnan(y[i-1]) or y[i-1] == 0:
             y[i] = 1 * (x[i] > th)
         else:
             y[i] = 1 * (x[i] >= (th - th_band))
