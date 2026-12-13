@@ -13,6 +13,7 @@ from scipy import signal
 from datetime import datetime as dt
 
 from .. import misc
+from ._average import causal_moving_average
 
 
 def from_vec_mag(vecmag: np.array, usesig: np.array,
@@ -78,8 +79,8 @@ def average_intuse(intsig: np.array, usesig: np.array, windur: float,
     
     n_win = int(windur * fs)
     n_shift = int(winshift * fs)
-    _avgint = signal.lfilter(b=np.ones(n_win), a=np.array([n_win]), x=intsig)
-    _avguse = signal.lfilter(b=np.ones(n_win), a=np.array([n_win]), x=usesig)
+    _avgint = causal_moving_average(intsig, n_win)
+    _avguse = causal_moving_average(usesig, n_win)
     _avgintuse = np.array([_ai / _au if _au > 0
                            else np.nan if np.isnan(_au)
                            else 0
@@ -109,5 +110,5 @@ def average_ulactivity(intsig: np.array, windur: float, winshift: float,
     
     n_win = int(windur * fs)
     n_shift = int(winshift * fs)
-    ulact = signal.lfilter(b=np.ones(n_win), a=np.array([n_win]), x=intsig) 
+    ulact = causal_moving_average(intsig, n_win)
     return (np.arange(0, len(intsig), n_shift), ulact[::n_shift])
