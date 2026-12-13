@@ -7,6 +7,8 @@
 from scipy import signal
 import numpy as np
 
+from ._average import causal_moving_average
+
 
 def Hq(aua: np.array, q: float) -> float:
     """Computes the overall upper-limb activity using the average upper-limb
@@ -128,5 +130,5 @@ def average_latindex(latinx_inst: np.array, windur: float, winshift: float,
     
     n_win = int(windur * fs)
     n_shift = int(winshift * fs)
-    avg_latinx = signal.lfilter(b=np.ones(n_win), a=np.array([n_win]), x=latinx_inst) 
+    avg_latinx = causal_moving_average(latinx_inst, n_win)
     return (np.arange(0, len(latinx_inst), n_shift), avg_latinx[::n_shift])

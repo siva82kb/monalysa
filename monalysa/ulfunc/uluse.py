@@ -15,6 +15,7 @@ from scipy import signal
 from scipy import signal
 
 from .. import misc
+from ._average import causal_moving_average
 
 
 def from_vec_mag(vecmag: np.array,
@@ -327,5 +328,5 @@ def average_uluse(usesig: np.array, windur: float, winshift: float,
 
     n_win = int(windur * fs)
     n_shift = int(winshift * fs)
-    avguse = signal.lfilter(b=np.ones(n_win), a=np.array([n_win]), x=usesig)
+    avguse = causal_moving_average(usesig, n_win)
     return (np.arange(0, len(usesig), n_shift), avguse[::n_shift])
