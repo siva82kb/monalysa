@@ -4,6 +4,7 @@ misc.py is a module containing a set of useful functions monalysa library.
 ----
 """
 
+from numbers import Integral
 from typing import Union
 import numpy as np
 from scipy import signal
@@ -14,7 +15,7 @@ def is_integer_num(num: Union[int, float]) -> bool:
 
     Parameters
     ----------
-    num : Union[int, float]
+    num : Union[int, float, np.integer, np.floating]
         The number that is to be checked if it is an integer.
 
     Returns
@@ -23,10 +24,10 @@ def is_integer_num(num: Union[int, float]) -> bool:
         Bool indicating if the number is an integer. True if n is an
         integer, else its False
     """
-    if isinstance(num, int):
+    if isinstance(num, Integral):
         return True
-    if isinstance(num, float):
-        return num.is_integer()
+    if isinstance(num, (float, np.floating)):
+        return float(num).is_integer()
     return False
 
 
