@@ -9,6 +9,7 @@ Date: 25 Oct 2022
 import sys
 sys.path.append("..")
 import numpy as np
+import pytest
 
 import monalysa
 from monalysa import misc
@@ -28,6 +29,25 @@ def test_is_integer_num():
     assert misc.is_integer_num(-12)
     assert misc.is_integer_num(-12.3453) == False
     assert misc.is_integer_num('sdagads') == False
+
+
+@pytest.mark.parametrize("num,expected", [
+    (np.int64(5), True),
+    (np.int32(5), True),
+    (np.uint8(5), True),
+    (np.int64(-5), True),
+    (np.float64(5.0), True),
+    (np.float32(5.0), True),
+    (np.float64(5.5), False),
+    (np.float64("nan"), False),
+    (np.float64("inf"), False),
+    (5, True),
+    (5.0, True),
+    (5.5, False),
+    (True, True),
+])
+def test_is_integer_num_numpy_scalars(num, expected):
+    assert misc.is_integer_num(num) is expected
     
     
 def test_is_binary_signal():
